@@ -1,0 +1,131 @@
+-- Tải thư viện Rayfield UI
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+-- Tạo cửa sổ Menu chính
+local Window = Rayfield:CreateWindow({
+   Name = "Thirsty Vampire Hub",
+   LoadingTitle = "Đang tải giao diện...",
+   LoadingSubtitle = "by Khanh",
+   ConfigurationSaving = { Enabled = true, FolderName = "VampireHubConfig", FileName = "BigHub" },
+   KeySystem = false
+})
+
+local MainTab = Window:CreateTab("Tính Năng Chính", 4483362458)
+
+-- --- BIẾN TRẠNG THÁI ---
+local KillAuraEnabled = false
+local FastAttackEnabled = false
+local ESPEnabled = false
+local HitboxEnabled = false
+
+local AttackDelay = 0.1   -- Độ trễ đòn đánh mặc định
+local HitboxSize = 2      -- Kích thước Hitbox mặc định (2 là kích thước bình thường của game)
+
+-- --- HÀM XỬ LÝ HITBOX ---
+-- Hàm thay đổi kích thước Hitbox của một người chơi
+local function setPlayerHitbox(player, size)
+    if player == game.Players.LocalPlayer then return end
+    if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+        local hrp = player.Character.HumanoidRootPart
+        if size > 2 then
+            hrp.Size = Vector3.new(size, size, size)
+            hrp.Transparency = 0.7 -- Làm trong suốt bớt để không bị che tầm nhìn
+            hrp.BrickColor = BrickColor.new("Really red")
+            hrp.Material = Enum.Material.Neon
+            hrp.CanCollide = false -- Tránh bị kẹt nhân vật khi va chạm
+        else
+            -- Trả về trạng thái mặc định của game
+            hrp.Size = Vector3.new(2, 2, 1)
+            hrp.Transparency = 1
+            hrp.CanCollide = true
+        end
+    end
+end
+
+-- Vòng lặp liên tục cập nhật Hitbox khi tính năng được bật
+task.spawn(function()
+    while task.wait(0.5) do
+        if HitboxEnabled then
+            for _, player in pairs(game.Players:GetPlayers()) do
+                setPlayerHitbox(player, HitboxSize)
+            end
+        end
+    end
+end)
+
+
+-- --- GIAO DIỆN MENU RAYFIELD ---
+
+-- 1. Quản lý Hitbox (Bật/Tắt và Thanh kéo)
+local ToggleHitbox = MainTab:CreateToggle({
+   Name = "Bật Tùy Chỉnh Hitbox",
+   CurrentValue = false,
+   Flag = "HitboxToggle", 
+   Callback = function(Value)
+      HitboxEnabled = Value
+      if not HitboxEnabled then
+          -- Khi tắt, trả mọi người về kích thước mặc định (Size = 2)
+          for _, player in pairs(game.Players:GetPlayers()) do
+              setPlayerHitbox(player, 2)
+          end
+      end
+   end,
+})
+
+local HitboxSlider = MainTab:CreateSlider({
+   Name = "Kích Thước Hitbox (Tầm đánh)",
+   Min = 2,       -- Mặc định của game
+   Max = 30,      -- To khổng lồ
+   Default = 2,
+   Color = Color3.fromRGB(255, 150, 50),
+   Increment = 1,
+   ValueName = "Size",
+   Callback = function(Value)
+      HitboxSize = Value
+   end,
+})
+
+-- 2. Quản lý Tốc Độ Đánh (Bật/Tắt và Thanh kéo)
+local ToggleFastAttack = MainTab:CreateToggle({
+   Name = "Bật Fast Attack",
+   CurrentValue = false,
+   Flag = "FastAttackToggle", 
+   Callback = function(Value)
+      FastAttackEnabled = Value
+      task.spawn(function()
+         while FastAttackEnabled do
+            -- [Đoạn code gửi RemoteEvent tấn công sẽ nằm ở đây]
+            task.wait(AttackDelay) 
+         end
+      end)
+   end,
+})
+
+local SpeedSlider = MainTab:CreateSlider({
+   Name = "Chỉnh Tốc Độ Đánh (Độ trễ)",
+   Min = 0,       -- 0 là nhanh nhất (không delay)
+   Max = 100,     -- Chia cho 100 để đổi thành giây
+   Default = 10,
+   Color = Color3.fromRGB(255, 100, 100),
+   Increment = 1,
+   ValueName = "Độ trễ (ms)",
+   Callback = function(Value)
+      AttackDelay = Value / 100
+   end,
+ })
+
+-- 3. Nút gạt Kill Aura
+local ToggleKillAura = MainTab:CreateToggle({
+   Name = "Bật Kill Aura",
+   CurrentValue = false,
+   Flag = "KillAuraToggle", 
+   Callback = function(Value)
+      KillAuraEnabled = Value
+      task.spawn(function()
+         while KillAuraEnabled do
+            -- [Đoạn code quét mục tiêu gần nhất và vung đòn ở đây]
+            task.wait(0.1)
+         end
+      end)
+   end,
+})
